@@ -1,4 +1,4 @@
-MST / FASTTSP / OPTTSP Solver
+## MST / FASTTSP / OPTTSP Solver
 
 Single-binary solver supporting:
 - **MST** with area rules (Safe/Wild/Border) via Prim-style relaxation.
