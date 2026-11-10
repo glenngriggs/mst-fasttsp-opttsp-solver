@@ -1,1 +1,15 @@
-bak
+# Build trees
+/build/
+/cmake-build-*/
+/out/
+
+# Editor and tool state
+.vscode/
+.idea/
+.cache/
+compile_commands.json
+
+# Local scratch output
+*.out
+*.svg
+!docs/*.svg
