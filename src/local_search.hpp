@@ -7,20 +7,19 @@
 
 namespace tsp::detail {
 
-/// A move is applied only if it shortens the tour by more than this fraction of the removed
-/// length. The margin absorbs floating-point noise so local search cannot cycle on moves whose
-/// computed gain is pure rounding error.
+// A move must gain more than this fraction of the removed length, so local search cannot cycle
+// on moves whose gain is only rounding error.
 inline constexpr double kRelativeGainTolerance = 1e-12;
 
 [[nodiscard]] inline bool improves(double removedLength, double addedLength) noexcept {
   return addedLength < removedLength * (1.0 - kRelativeGainTolerance);
 }
 
-/// Checking the clock costs tens of nanoseconds, so local search polls it every 256 steps.
+// Reading the clock is expensive next to one cheap step, so poll it every 256 steps.
 inline constexpr std::size_t kDeadlinePollMask = 255;
 
-/// FIFO of vertices whose neighbourhood changed ("don't-look bits"): each vertex is queued at
-/// most once, so a ring buffer of capacity n never overflows.
+// FIFO of vertices whose surroundings changed (don't-look bits). Each vertex is queued at most
+// once, so a ring buffer of capacity n never overflows.
 class WorkQueue {
  public:
   explicit WorkQueue(std::size_t capacity) : buffer_(capacity), queued_(capacity, 0) {}

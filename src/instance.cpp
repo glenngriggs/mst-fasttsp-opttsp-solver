@@ -11,7 +11,7 @@
 namespace tsp {
 namespace {
 
-// Caps the up-front reservation so a bogus huge count fails on truncated input, not on reserve().
+// A bogus huge count should fail on truncated input, not on reserve().
 constexpr std::size_t kMaxReservation = std::size_t{1} << 20;
 
 [[nodiscard]] bool fitsInt32(long long value) noexcept {

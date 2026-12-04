@@ -6,15 +6,13 @@ namespace tsp {
 
 using Milliseconds = std::chrono::duration<double, std::milli>;
 
-/// A point in time after which anytime algorithms should stop and return their best result.
-/// Uses steady_clock so wall-clock adjustments cannot shorten or extend a budget.
+// steady_clock, so wall-clock adjustments cannot change a budget.
 class Deadline {
  public:
   using Clock = std::chrono::steady_clock;
 
   [[nodiscard]] static Deadline never() noexcept { return Deadline(Clock::time_point::max()); }
-  /// A deadline `budget` from now. A budget beyond the clock's range (for example a huge
-  /// --time-limit meant as "unlimited") saturates to never() instead of overflowing.
+  // A budget beyond the clock's range saturates to never() instead of overflowing.
   [[nodiscard]] static Deadline after(std::chrono::milliseconds budget) noexcept {
     const Clock::time_point now = Clock::now();
     const auto remaining =
@@ -35,7 +33,6 @@ class Deadline {
   Clock::time_point at_;
 };
 
-/// Measures elapsed wall time since construction or the last restart().
 class Stopwatch {
  public:
   using Clock = std::chrono::steady_clock;

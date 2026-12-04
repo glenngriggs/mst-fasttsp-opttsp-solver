@@ -8,8 +8,7 @@
 namespace tsp {
 namespace {
 
-// Timing assertions use budgets of seconds against sleeps of milliseconds, so a loaded machine
-// (or a sanitizer build) cannot flip them.
+// Far longer than any test runs, even on a loaded machine or under sanitizers.
 constexpr std::chrono::seconds kLongBudget{30};
 
 TEST(Deadline, NeverDoesNotExpire) {
@@ -31,7 +30,7 @@ TEST(Deadline, ExpiresAfterBudget) {
 }
 
 TEST(Deadline, HugeBudgetSaturatesInsteadOfOverflowing) {
-  // now + budget would overflow the clock's signed 64-bit nanosecond count (UB under UBSan).
+  // now + budget would overflow the clock's signed 64-bit nanosecond count.
   EXPECT_FALSE(Deadline::after(std::chrono::milliseconds::max()).expired());
   EXPECT_FALSE(Deadline::after(std::chrono::milliseconds(9'223'372'036'854)).expired());
 }

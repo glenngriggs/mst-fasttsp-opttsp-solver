@@ -51,7 +51,7 @@ TEST(HeldKarp, MatchesBruteForceOnElevenVertices) {
   EXPECT_NEAR(dp.solve().cost(), testing::bruteForceOptimum(distances), 1e-9);
 }
 
-TEST(HeldKarp, RejectsLargeInstances) {
+TEST(HeldKarpSolver, RejectsLargeInstances) {
   const Instance instance = generateUniformInstance(HeldKarp::kMaxVertices + 1, 100, 1);
   EXPECT_THROW((void)HeldKarpSolver().solve(instance, {}), std::invalid_argument);
 }

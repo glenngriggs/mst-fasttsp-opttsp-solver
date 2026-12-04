@@ -33,8 +33,8 @@ Tour HeldKarp::solve() {
     return Tour::fromOrder(std::move(order), distances_);
   }
 
-  // Vertex v in 1..n-1 is bit v - 1; state (subset, end) lives at subset * m + end, so the inner
-  // loop over predecessors reads one contiguous row.
+  // Vertex v in 1..n-1 is bit v - 1. State (subset, end) is at subset * m + end, so the loop
+  // over predecessors reads one contiguous row.
   const std::size_t m = n - 1;
   const std::size_t subsetCount = std::size_t{1} << m;
   const auto state = [m](std::size_t subset, std::size_t end) { return subset * m + end; };
@@ -80,7 +80,6 @@ Tour HeldKarp::solve() {
     }
   }
 
-  // Walk the parent pointers back from the full set, then reverse into tour order.
   std::vector<std::size_t> order;
   order.reserve(n);
   for (std::size_t subset = all;;) {
@@ -100,7 +99,7 @@ Tour HeldKarp::solve() {
 SolveResult HeldKarpSolver::solve(const Instance& instance, const SolveOptions& /*options*/) const {
   SolveResult result;
   const Stopwatch stopwatch;
-  requireSupportedSize(instance.size());  // Fail before allocating the matrix.
+  requireSupportedSize(instance.size());  // before allocating the matrix
   const DistanceMatrix distances = DistanceMatrix::build(EuclideanMetric(instance.points()));
   HeldKarp dp(distances);
   result.tour = dp.solve();

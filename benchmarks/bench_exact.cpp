@@ -16,7 +16,6 @@ Instance exactInstance(std::size_t n) {
   return generateUniformInstance(n, 10'000, 31 * n + 7);
 }
 
-/// Search time only: the seed tour and distance matrix are prepared outside the timed loop.
 void BM_BranchAndBound(benchmark::State& state) {
   const Instance instance = exactInstance(static_cast<std::size_t>(state.range(0)));
   const DistanceMatrix distances = DistanceMatrix::build(EuclideanMetric(instance.points()));

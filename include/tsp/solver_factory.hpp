@@ -24,12 +24,8 @@ class UnknownAlgorithmError : public std::invalid_argument {
   std::string spec_;
 };
 
-/// Registry that turns algorithm names into solver objects.
-///
-/// A spec is either the name of a standalone solver ("bnb", "heldkarp") or a pipeline:
-/// a constructor name followed by any number of improver names, joined by '+'
-/// ("nn", "insertion+2opt", "farthest+2opt+oropt"). New strategies plug in by registration,
-/// without touching the parser or the CLI.
+// A spec names a standalone solver ("bnb") or a pipeline of a constructor and any number of
+// improvers joined by '+' ("farthest+2opt+oropt").
 class SolverFactory {
  public:
   using ConstructorMaker = std::function<std::unique_ptr<TourConstructor>()>;
@@ -41,14 +37,12 @@ class SolverFactory {
     std::string summary;
   };
 
-  /// A factory with every built-in constructor, improver and exact solver registered.
   [[nodiscard]] static SolverFactory withBuiltins();
 
   void addConstructor(std::string name, std::string summary, ConstructorMaker make);
   void addImprover(std::string name, std::string summary, ImproverMaker make);
   void addSolver(std::string name, std::string summary, SolverMaker make);
 
-  /// Throws UnknownAlgorithmError if any component of `spec` is not registered.
   [[nodiscard]] std::unique_ptr<Solver> create(std::string_view spec) const;
 
   [[nodiscard]] std::vector<Description> constructors() const;

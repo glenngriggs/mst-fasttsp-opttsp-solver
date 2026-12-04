@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <array>
 #include <iomanip>
-#include <limits>
 #include <ostream>
 #include <sstream>
 #include <string>
@@ -14,7 +13,7 @@
 namespace tsp {
 namespace {
 
-constexpr double kDrawingSize = 1000.0;  // Longest side of the plotted area, in SVG units.
+constexpr double kDrawingSize = 1000.0;  // longest side, in SVG units
 constexpr double kMargin = 30.0;
 constexpr double kCaptionHeight = 40.0;
 
@@ -34,7 +33,7 @@ constexpr std::array kZoneStyles{
     ZoneStyle{Zone::kBorder, "border", "#1c7ed6"},
 };
 
-/// Maps input coordinates into SVG space: uniform scale, y flipped so north is up.
+// Uniform scale, y flipped so north is up.
 class Viewport {
  public:
   explicit Viewport(std::span<const Point> points) {
@@ -129,7 +128,6 @@ void writeMstSvg(std::ostream& out, std::span<const Point> points, const MstResu
     svg << "</g>\n";
   }
 
-  // Legend in the caption row, right-aligned.
   double legendX = viewport.width() - kMargin - 210.0;
   for (const ZoneStyle& style : kZoneStyles) {
     svg << "<circle cx=\"" << legendX << "\" cy=\"" << kCaptionHeight - 18.0 << R"(" r="6" fill=")"

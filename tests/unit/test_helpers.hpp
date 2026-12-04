@@ -13,8 +13,7 @@
 
 namespace tsp::testing {
 
-/// Every edge has length 1 whatever the vertex ids, so tests can build Tour objects, including
-/// invalid ones, without coordinates.
+// Every edge has length 1, so tests can build tours (including invalid ones) without points.
 struct UnitMetric {
   [[nodiscard]] std::size_t size() const noexcept {
     return std::numeric_limits<std::size_t>::max();
@@ -24,12 +23,10 @@ struct UnitMetric {
   }
 };
 
-/// A tour over `order` costed with UnitMetric (its cost is the number of edges).
 [[nodiscard]] inline Tour unitTour(std::vector<std::size_t> order) {
   return Tour::fromOrder(std::move(order), UnitMetric{});
 }
 
-/// Optimal tour length by enumerating every permutation of vertices 1..n-1. O(n!) reference.
 template <Metric M>
 [[nodiscard]] double bruteForceOptimum(const M& metric) {
   const std::size_t n = metric.size();

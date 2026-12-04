@@ -34,7 +34,6 @@ SolveResult HeuristicPipeline::solve(const Instance& instance, const SolveOption
     return result;
   }
 
-  // The budget covers improvement only: however long construction took, the improvers get it.
   const Deadline deadline = options.startClock();
   stopwatch.restart();
   const NeighborLists neighbors(instance.points(), kNeighborCount);

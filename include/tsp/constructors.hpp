@@ -21,16 +21,12 @@ namespace detail {
   return order;
 }
 
-/// A partial tour that grows by cheapest insertion.
-///
-/// The length of every tour edge is cached, so evaluating all m insertion positions for a new
-/// vertex costs m distance evaluations instead of 3m: d(order[i], v) is computed once and shared
-/// by the two edges that meet at order[i]. The arithmetic matches the naive formula
-/// d(from, v) + d(v, to) - d(from, to) exactly, so the chosen positions are identical.
+// Caches edge lengths and shares d(order[i], v) between the two edges at order[i], so scanning
+// m positions costs m distance evaluations instead of 3m. The sums match the uncached formula
+// exactly, so ties resolve the same way.
 template <Metric M>
 class InsertionTour {
  public:
-  /// Starts from the two-vertex cycle first -> second -> first.
   InsertionTour(const M& metric, std::size_t first, std::size_t second, std::size_t capacity)
       : metric_(metric) {
     order_.reserve(capacity);
@@ -39,10 +35,9 @@ class InsertionTour {
     order_ = {first, second};
     edgeLength_ = {length, length};
   }
-  /// The metric is held by reference, so it must outlive the tour; temporaries are rejected.
   InsertionTour(const M&&, std::size_t, std::size_t, std::size_t) = delete;
 
-  /// Inserts `vertex` into the edge whose replacement adds the least length (first on ties).
+  // Ties go to the first edge.
   void insertCheapest(std::size_t vertex) {
     const std::size_t m = order_.size();
     const double toFirst = metric_(order_[0], vertex);
@@ -62,7 +57,6 @@ class InsertionTour {
       }
       fromDistance = toDistance;
     }
-    // Edge bestEdge (a, b) becomes (a, vertex) and (vertex, b).
     const auto position = static_cast<std::ptrdiff_t>(bestEdge + 1);
     order_.insert(order_.begin() + position, vertex);
     edgeLength_[bestEdge] = bestFrom;
@@ -74,12 +68,11 @@ class InsertionTour {
  private:
   const M& metric_;
   std::vector<std::size_t> order_;
-  std::vector<double> edgeLength_;  ///< edgeLength_[i] = d(order_[i], order_[i + 1 mod m]).
+  std::vector<double> edgeLength_;  // edgeLength_[i] = d(order_[i], order_[i + 1 mod m])
 };
 
 }  // namespace detail
 
-/// Greedy walk from vertex 0 to the closest unvisited vertex. O(n^2).
 template <Metric M>
 [[nodiscard]] Tour nearestNeighborTour(const M& metric) {
   const std::size_t n = metric.size();
@@ -111,9 +104,7 @@ template <Metric M>
   return Tour::fromOrder(std::move(order), metric);
 }
 
-/// Starts from the cycle 0 -> 1 -> 0 and inserts vertices 2, 3, ... in index order, each at the
-/// position that increases the tour length least ("arbitrary insertion" in the literature).
-/// O(n^2). This is the original FASTTSP construction and reproduces its tours exactly.
+// Inserts vertices in index order, each at its cheapest position ("arbitrary insertion").
 template <Metric M>
 [[nodiscard]] Tour cheapestInsertionTour(const M& metric) {
   const std::size_t n = metric.size();
@@ -127,8 +118,7 @@ template <Metric M>
   return Tour::fromOrder(std::move(tour).release(), metric);
 }
 
-/// Repeatedly inserts the unvisited vertex farthest from the current tour at its cheapest
-/// position. Builds the convex outline first, which usually beats index-order insertion. O(n^2).
+// Inserting the farthest vertex first builds the outline early, which usually beats index order.
 template <Metric M>
 [[nodiscard]] Tour farthestInsertionTour(const M& metric) {
   const std::size_t n = metric.size();
@@ -136,7 +126,7 @@ template <Metric M>
     return Tour::fromOrder(detail::identityOrder(n), metric);
   }
 
-  // distanceToTour[v] is the distance from v to its closest tour vertex; -1 marks tour members.
+  // -1 marks vertices already in the tour.
   std::vector<double> distanceToTour(n);
   for (std::size_t vertex = 0; vertex < n; ++vertex) {
     distanceToTour[vertex] = metric(0, vertex);
@@ -166,8 +156,7 @@ template <Metric M>
   return Tour::fromOrder(std::move(tour).release(), metric);
 }
 
-/// Strategy interface for building an initial tour. Implementations are stateless and evaluate
-/// Euclidean distances on the fly, so they scale to instances far too large for a matrix.
+// Implementations compute distances on the fly so they scale past what a matrix can hold.
 class TourConstructor {
  public:
   TourConstructor() = default;
@@ -177,7 +166,6 @@ class TourConstructor {
   TourConstructor& operator=(TourConstructor&&) = delete;
   virtual ~TourConstructor() = default;
 
-  /// Returns a valid tour (permutation starting at vertex 0) with its cost computed.
   [[nodiscard]] virtual Tour construct(const Instance& instance) const = 0;
   [[nodiscard]] virtual std::string_view name() const noexcept = 0;
 };

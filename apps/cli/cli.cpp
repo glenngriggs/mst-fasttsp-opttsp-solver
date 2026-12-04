@@ -17,7 +17,7 @@ enum class OptionId : std::uint8_t { kHelp, kMode, kAlgorithm, kStats, kTimeLimi
 
 struct OptionSpec {
   OptionId id;
-  char shortName;  ///< '\0' when the option is long-only.
+  char shortName;  // '\0' for long-only options
   std::string_view longName;
   bool takesValue;
 };
@@ -51,7 +51,7 @@ constexpr std::array kMstAlgorithms{
   return nullptr;
 }
 
-/// An exact name, or else a prefix of exactly one long option name (as getopt_long allows).
+// An exact name, or else a prefix of exactly one option name.
 [[nodiscard]] const OptionSpec* findLong(std::string_view name) noexcept {
   const OptionSpec* match = nullptr;
   for (const OptionSpec& spec : kOptions) {
@@ -60,7 +60,7 @@ constexpr std::array kMstAlgorithms{
     }
     if (!name.empty() && spec.longName.starts_with(name)) {
       if (match != nullptr) {
-        return nullptr;  // Ambiguous, e.g. "--s" for --stats and --svg.
+        return nullptr;  // ambiguous, e.g. "--s" for --stats and --svg
       }
       match = &spec;
     }
@@ -91,7 +91,7 @@ constexpr std::array kMstAlgorithms{
   return std::chrono::milliseconds(milliseconds);
 }
 
-/// Accumulates options; apply() returns true when parsing should stop because help was asked.
+// apply() returns true when help was requested.
 class OptionCollector {
  public:
   bool apply(const OptionSpec& spec, std::string_view value) {
@@ -134,7 +134,6 @@ class OptionCollector {
 
 Command parseCommandLine(std::span<const std::string_view> args) {
   OptionCollector collector;
-  // Takes the value that follows option `index`, or fails if there is none.
   const auto nextValue = [&args](std::size_t& index) {
     if (index + 1 >= args.size()) {
       fail(kInvalidOption);
@@ -146,7 +145,7 @@ Command parseCommandLine(std::span<const std::string_view> args) {
     const std::string_view arg = args[i];
     if (arg == "--") {
       if (i + 1 != args.size()) {
-        fail(kInvalidOption);  // Only positional arguments may follow, and none are accepted.
+        fail(kInvalidOption);  // positional arguments are not accepted
       }
       break;
     }
@@ -173,7 +172,7 @@ Command parseCommandLine(std::span<const std::string_view> args) {
     }
 
     if (arg.size() < 2 || arg.front() != '-') {
-      fail(kInvalidOption);  // Positional arguments are not accepted.
+      fail(kInvalidOption);
     }
     for (std::size_t position = 1; position < arg.size(); ++position) {
       const OptionSpec* spec = findShort(arg[position]);
@@ -186,7 +185,7 @@ Command parseCommandLine(std::span<const std::string_view> args) {
         }
         continue;
       }
-      // The rest of the cluster is the value ("-mMST"); otherwise the next argument is.
+      // The value is the rest of the cluster ("-mMST") or else the next argument.
       std::string_view value = arg.substr(position + 1);
       if (value.empty()) {
         value = nextValue(i);

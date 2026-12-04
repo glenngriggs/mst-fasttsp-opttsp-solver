@@ -24,7 +24,6 @@
 namespace tsp::cli {
 namespace {
 
-/// Writes "key<padding>value" lines for --stats.
 class StatsPrinter {
  public:
   explicit StatsPrinter(std::ostream& out) : out_(out) {}
@@ -65,13 +64,8 @@ class StatsPrinter {
   std::ostream& out_;
 };
 
-/// The --svg output file, written so that a failed run never leaves a partial drawing behind.
-///
-/// The file is opened before solving, so a bad path fails fast. A regular file (or a new path) is
-/// written to "<path>.partial" and renamed over the target only once the drawing is complete and
-/// flushed without error; the destructor deletes the partial file if that never happens, so an
-/// existing drawing at the path survives a failed run. Other targets, such as /dev/stdout, are
-/// written directly.
+// Regular files are written to "<path>.partial" and renamed after a clean flush, so a failed run
+// leaves any existing drawing intact. Others, such as /dev/stdout, are written directly.
 class SvgFile {
  public:
   explicit SvgFile(std::filesystem::path target) : target_(std::move(target)) {
@@ -103,7 +97,7 @@ class SvgFile {
 
   [[nodiscard]] std::ostream& stream() noexcept { return stream_; }
 
-  /// Flushes and closes the file, then moves it into place. Throws if any write failed.
+  // Throws if any write failed.
   void commit() {
     stream_.close();
     std::error_code error;
@@ -118,7 +112,7 @@ class SvgFile {
 
  private:
   std::filesystem::path target_;
-  std::filesystem::path partial_;  ///< Empty when writing to the target directly.
+  std::filesystem::path partial_;  // empty when writing to the target directly
   std::ofstream stream_;
   bool committed_ = false;
 };

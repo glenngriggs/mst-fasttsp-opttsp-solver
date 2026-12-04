@@ -20,7 +20,6 @@ struct Candidate {
   return lhs.id < rhs.id;
 }
 
-/// Sorted buffer holding the best `capacity` candidates offered so far.
 class BestCandidates {
  public:
   explicit BestCandidates(std::size_t capacity) : capacity_(capacity) {
@@ -49,11 +48,8 @@ class BestCandidates {
   std::vector<Candidate> items_;
 };
 
-/// Grid whose column and row boundaries are quantiles of the x and y coordinates, so every
-/// column and every row holds about the same number of points (about two points per cell for
-/// uniform input). Unlike equal-width cells, this adapts to the distribution: one far outlier
-/// gets a column of its own instead of squeezing every other point into a single cell. Stored in
-/// CSR form: the members of cell c are members_[cellStart_[c] .. cellStart_[c + 1]).
+// Boundaries are coordinate quantiles, so a far outlier gets its own column instead of
+// squeezing everything else into one cell. Cell c holds members_[cellStart_[c], cellStart_[c+1]).
 class QuantileGrid {
  public:
   explicit QuantileGrid(std::span<const Point> points) {
@@ -86,8 +82,7 @@ class QuantileGrid {
     std::int64_t row;
   };
 
-  /// Column c holds x in [xBounds_[c - 1], xBounds_[c]), open-ended at both extremes; rows
-  /// likewise.
+  // Column c holds x in [xBounds_[c - 1], xBounds_[c]), open at both ends. Rows likewise.
   [[nodiscard]] Cell cellOf(const Point& point) const noexcept {
     const auto slot = [](const std::vector<double>& bounds, std::int32_t value) {
       return std::upper_bound(bounds.begin(), bounds.end(), static_cast<double>(value)) -
@@ -96,23 +91,22 @@ class QuantileGrid {
     return {slot(xBounds_, point.x), slot(yBounds_, point.y)};
   }
 
-  /// Rings beyond this index lie entirely outside the grid.
   [[nodiscard]] std::int64_t lastRing() const noexcept { return std::max(columns_, rows_); }
 
-  /// A lower bound on the distance from `point` (in cell `center`) to any point in a cell
-  /// outside ring `ring`: the distance to the nearest of the four boundary lines enclosing the
-  /// ring, ignoring sides beyond which the grid has no cells. +infinity once the ring covers the
-  /// whole grid.
+  // Lower bound on the distance to any cell outside `ring`: the nearest boundary line around
+  // the ring, skipping sides with no cells beyond. +infinity once the ring covers the grid.
   [[nodiscard]] double distanceBeyondRing(const Point& point, Cell center,
                                           std::int64_t ring) const noexcept {
     double reach = std::numeric_limits<double>::infinity();
     const auto limit = [&reach](const std::vector<double>& bounds, std::int64_t cellIndex,
                                 std::int64_t ringRadius, double coordinate) {
-      const std::int64_t low = cellIndex - ringRadius;  // Cells below `low` hold values < bound.
+      // Cells before `low` hold values below bounds[low - 1], and cells after `high` hold values
+      // at or above bounds[high].
+      const std::int64_t low = cellIndex - ringRadius;
       if (low >= 1) {
         reach = std::min(reach, coordinate - bounds[static_cast<std::size_t>(low - 1)]);
       }
-      const std::int64_t high = cellIndex + ringRadius;  // Cells above hold values >= bound.
+      const std::int64_t high = cellIndex + ringRadius;
       if (high < static_cast<std::int64_t>(bounds.size())) {
         reach = std::min(reach, bounds[static_cast<std::size_t>(high)] - coordinate);
       }
@@ -122,7 +116,7 @@ class QuantileGrid {
     return reach;
   }
 
-  /// Calls visit(id) for every point in cells at Chebyshev distance exactly `ring` from `center`.
+  // Visits cells at Chebyshev distance exactly `ring` from `center`.
   template <typename Visitor>
   void forEachInRing(Cell center, std::int64_t ring, Visitor&& visit) const {
     if (ring == 0) {
@@ -154,10 +148,8 @@ class QuantileGrid {
   }
 
  private:
-  /// Up to `parts - 1` increasing boundaries splitting the sorted coordinates into `parts`
-  /// groups of about equal size. A boundary equal to the previous one or to the minimum would
-  /// only delimit an empty slab, so it is skipped: if every point shares one coordinate value,
-  /// that axis gets no boundaries at all, and collinear inputs stay fast.
+  // Repeated boundaries would only delimit empty slabs, so they are dropped. An axis where every
+  // point has the same value gets no boundaries, which keeps collinear inputs fast.
   [[nodiscard]] static std::vector<double> quantileBounds(std::span<const Point> points,
                                                           std::size_t parts,
                                                           std::int32_t Point::*axis) {
@@ -223,7 +215,7 @@ NeighborLists::NeighborLists(std::span<const Point> points, std::size_t k)
           best.offer({squaredDistance(origin, points[other]), other});
         }
       });
-      // Stop only when no point outside this ring could be closer or tie (ties go by id).
+      // Stop only when nothing outside the ring could be closer or tie, since ties go by id.
       const double reach = grid.distanceBeyondRing(origin, center, ring);
       if (best.full() && best.worstSquaredDistance() < reach * reach) {
         break;

@@ -10,7 +10,6 @@
 #include <vector>
 
 #include "tsp/generator.hpp"
-#include "tsp/metric.hpp"
 
 namespace tsp {
 namespace {
@@ -60,7 +59,7 @@ TEST(HeuristicPipeline, ImprovesOnConstructionAndReportsStages) {
   ASSERT_TRUE(improved.tour.isValid(instance.size()));
   EXPECT_LT(improved.tour.cost(), construction.tour.cost());
 
-  // insertion, neighbor lists, then one report per improver run; the last pass changes nothing.
+  // insertion, neighbor lists, then alternating 2opt/oropt passes until a round changes nothing.
   const auto& stages = improved.stats.stages;
   ASSERT_GE(stages.size(), 6U);
   ASSERT_EQ(stages.size() % 2, 0U);
@@ -95,15 +94,14 @@ TEST(HeuristicPipeline, ZeroBudgetStillReturnsConstructedTour) {
   options.timeLimit = std::chrono::milliseconds(0);
   const SolveResult result = makeDefaultPipeline()->solve(instance, options);
   ASSERT_TRUE(result.tour.isValid(instance.size()));
-  // Construction and neighbour lists ran; no improver pass started.
+  // Construction and neighbor lists ran, but no improver pass started.
   ASSERT_EQ(result.stats.stages.size(), 2U);
   EXPECT_DOUBLE_EQ(result.tour.cost(), result.stats.stages[0].cost);
 }
 
 TEST(HeuristicPipeline, BudgetCoversImprovementOnly) {
-  // A budget far shorter than construction takes still leaves the improvers their full budget,
-  // because the clock starts when construction ends. Generous margins keep this robust on a
-  // loaded machine: construction of 3000 points takes milliseconds, the budget is 10 s.
+  // The clock starts when construction ends, and 10 s is far more than the improvers need, so
+  // the result must match an unlimited run.
   const Instance instance = generateUniformInstance(3000, 100000, 6);
   SolveOptions options;
   options.timeLimit = std::chrono::seconds(10);

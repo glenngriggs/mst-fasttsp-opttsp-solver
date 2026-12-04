@@ -1,5 +1,4 @@
-# Command-line front end: option parsing, mode dispatch, --stats and --svg. A library of its own
-# so the unit tests can drive the real CLI in-process; consumers of tsp never link it.
+# A separate library so the unit tests can drive the CLI in-process.
 add_library(tsp_cli STATIC
   cli/app.cpp
   cli/cli.cpp)
@@ -12,5 +11,5 @@ add_executable(zoo zoo.cpp)
 target_link_libraries(zoo PRIVATE tsp::cli)
 tsp_enable_warnings(zoo)
 
-# Keep the binary at the top of the build tree (build/<preset>/zoo), like the original Makefile.
+# Put the binary at build/<preset>/zoo.
 set_target_properties(zoo PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})

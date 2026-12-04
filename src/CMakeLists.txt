@@ -1,4 +1,3 @@
-# The algorithm library: no I/O beyond the stream helpers in output/svg, no command-line code.
 add_library(tsp STATIC
   branch_and_bound.cpp
   generator.cpp

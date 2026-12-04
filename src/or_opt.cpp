@@ -10,7 +10,7 @@
 namespace tsp {
 namespace {
 
-/// Tour as successor/predecessor arrays: relinking a segment is O(1) wherever it moves.
+// Linked list, so moving a segment is O(1) however far it travels.
 class LinkedTour {
  public:
   explicit LinkedTour(const std::vector<std::size_t>& order)
@@ -23,15 +23,13 @@ class LinkedTour {
   [[nodiscard]] std::size_t next(std::size_t vertex) const noexcept { return next_[vertex]; }
   [[nodiscard]] std::size_t prev(std::size_t vertex) const noexcept { return prev_[vertex]; }
 
-  /// Moves the path first..last (following next) between `after` and next(after). With
-  /// `reversed` the segment is reinserted as last..first. Requires that neither `after` nor
-  /// next(after) belongs to the segment.
-  void moveSegment(std::size_t first, std::size_t last, std::size_t after, bool reversed) noexcept {
-    const std::size_t before = next_[after];
+  // Moves first..last between `left` and next(left), which must both lie outside the segment.
+  void moveSegment(std::size_t first, std::size_t last, std::size_t left, bool reversed) noexcept {
+    const std::size_t right = next_[left];
     link(prev_[first], next_[last]);
     if (!reversed) {
-      link(after, first);
-      link(last, before);
+      link(left, first);
+      link(last, right);
       return;
     }
     for (std::size_t vertex = first;;) {
@@ -42,11 +40,10 @@ class LinkedTour {
       }
       vertex = following;
     }
-    link(after, last);
-    link(first, before);
+    link(left, last);
+    link(first, right);
   }
 
-  /// Vertex order starting at vertex 0.
   [[nodiscard]] std::vector<std::size_t> toOrder() const {
     std::vector<std::size_t> order;
     order.reserve(next_.size());
@@ -68,7 +65,6 @@ class LinkedTour {
   std::vector<std::size_t> prev_;
 };
 
-/// Up to kMaxSegmentLength consecutive vertices, in tour order.
 struct Segment {
   std::array<std::size_t, OrOpt::kMaxSegmentLength> vertices{};
   std::size_t length = 0;
@@ -109,13 +105,12 @@ class OrOptSearch {
   [[nodiscard]] std::vector<std::size_t> toOrder() const { return tour_.toOrder(); }
 
  private:
-  /// Tries every segment that starts at `start`, shortest first.
   bool tryMovesFrom(std::size_t start) {
     Segment segment;
     segment.vertices[0] = start;
     segment.length = 1;
     for (;;) {
-      // Moving a segment needs both of its neighbours plus at least one more vertex.
+      // Needs both neighbors of the segment plus at least one more vertex.
       if (vertexCount_ < segment.length + 3) {
         return false;
       }
@@ -144,12 +139,12 @@ class OrOptSearch {
     for (const std::size_t endpoint : {first, last}) {
       for (const std::size_t near : context_.neighbors.of(endpoint)) {
         if (distance_(endpoint, near) >= removalGain) {
-          break;  // Joining `endpoint` to `near` already costs more than detaching saves.
+          break;  // joining already costs more than detaching saves
         }
         if (segment.contains(near)) {
           continue;
         }
-        // Insert into one of the two tour edges incident to `near`.
+        // Try both tour edges at `near`.
         for (const std::size_t left : {tour_.prev(near), near}) {
           const std::size_t right = tour_.next(left);
           if (segment.contains(left) || segment.contains(right)) {
@@ -172,7 +167,7 @@ class OrOptSearch {
         }
       }
       if (segment.length == 1) {
-        break;  // first == last; the second pass would repeat the first.
+        break;  // first == last, so the other endpoint would repeat this pass
       }
     }
     return false;

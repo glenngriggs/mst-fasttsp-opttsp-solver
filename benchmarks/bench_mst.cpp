@@ -26,12 +26,13 @@ void runMst(benchmark::State& state) {
 void BM_PrimEuclidean(benchmark::State& state) {
   runMst<PrimMst, EuclideanMetric>(state);
 }
+
 void BM_KruskalEuclidean(benchmark::State& state) {
   runMst<KruskalMst, EuclideanMetric>(state);
 }
 
-/// Zone-restricted Prim needs border vertices to connect wild and safe, so this variant uses an
-/// instance where every 20th vertex is moved onto a negative half-axis.
+// Every 20th vertex moves onto a negative half-axis (the border zone) so wild and safe stay
+// connected.
 void BM_PrimZones(benchmark::State& state) {
   const auto n = static_cast<std::size_t>(state.range(0));
   std::vector<Point> points(benchInstance(n).instance.points().begin(),

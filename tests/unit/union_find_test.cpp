@@ -43,7 +43,7 @@ TEST(UnionFind, LongChainIsFlattened) {
   }
 }
 
-TEST(UnionFind, AgreesWithNaiveLabelling) {
+TEST(UnionFind, AgreesWithNaiveLabeling) {
   constexpr std::size_t kSize = 200;
   UnionFind sets(kSize);
   std::vector<std::size_t> label(kSize);

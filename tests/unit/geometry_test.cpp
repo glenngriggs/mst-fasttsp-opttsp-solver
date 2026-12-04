@@ -70,7 +70,7 @@ TEST(Distance, IsSymmetricAndZeroOnSelf) {
 }
 
 TEST(Distance, Int32ExtremesDoNotOverflow) {
-  // Each difference is 2^32 - 1; the squared distance 2 * (2^32 - 1)^2 overflows 64 bits.
+  // Each difference is 2^32 - 1, so the squared distance 2 * (2^32 - 1)^2 overflows int64.
   const Point low{kMin, kMin};
   const Point high{kMax, kMax};
   const double span = 4294967295.0;
@@ -80,7 +80,7 @@ TEST(Distance, Int32ExtremesDoNotOverflow) {
 }
 
 TEST(Distance, ExactForLargeValuesBelowTwoToThe53) {
-  // 67108864^2 = 2^52 exactly; adding 1 keeps the sum representable.
+  // 67108864^2 = 2^52, and 2^52 + 1 is still exactly representable.
   EXPECT_EQ(squaredDistance({0, 0}, {67108864, 1}), 4503599627370497.0);
 }
 

@@ -8,8 +8,7 @@
 namespace tsp {
 
 std::string formatFixed(double value, int decimals) {
-  // Large enough for any double in fixed notation (at most 309 integer digits plus decimals),
-  // so to_chars cannot fail for the precisions used here.
+  // Fits any double in fixed notation (309 integer digits) plus up to 100 decimals.
   std::array<char, 512> buffer{};
   const std::to_chars_result result = std::to_chars(buffer.data(), buffer.data() + buffer.size(),
                                                     value, std::chars_format::fixed, decimals);

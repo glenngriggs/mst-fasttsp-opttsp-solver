@@ -7,13 +7,13 @@ Subcommands:
   svg     run with --svg and check the file is well-formed SVG with one marker per vertex
 
 Comparison rules for `golden`:
-  MST      cost must match exactly (2 decimals); the edge set must equal the expected set when the
-           default algorithm (Prim, which breaks ties like the original) is used; any algorithm
-           must print a spanning tree that respects the zone rules and sums to the printed cost.
-  OPTTSP   cost must match exactly; the tour must be a valid permutation starting at vertex 0
-           whose length equals the printed cost.
-  FASTTSP  the tour must be valid, its length must equal the printed cost, and the cost must not
-           exceed the expected (original implementation's) cost.
+  MST      cost must match to 2 decimals. Any algorithm must print a spanning tree that respects
+           the zone rules and sums to the printed cost. The default (Prim) breaks ties
+           deterministically, so its edge set must also match.
+  OPTTSP   cost must match, and the tour must be a valid permutation starting at vertex 0 whose
+           length equals the printed cost.
+  FASTTSP  the tour must be valid and sum to the printed cost, which must not exceed the expected
+           cost.
 """
 
 import argparse
@@ -147,7 +147,7 @@ def golden(options):
     else:
         check_tour(points, parse_tour(out), cost)
         check(cost <= expected_cost + COST_TOLERANCE,
-              f"cost {cost_text} exceeds the original heuristic's {expected_cost_text}")
+              f"cost {cost_text} exceeds the expected {expected_cost_text}")
     print(f"ok: {options.mode} cost {cost_text} (expected {expected_cost_text})")
 
 

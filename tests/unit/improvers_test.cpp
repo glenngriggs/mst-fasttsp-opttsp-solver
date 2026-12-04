@@ -25,8 +25,8 @@ Tour randomTour(std::size_t n, std::uint64_t seed, const EuclideanMetric& metric
   return Tour::fromOrder(std::move(order), metric);
 }
 
-/// True if no move in TwoOpt's neighbourhood shortens the tour: for every vertex a and each tour
-/// neighbour b of a, no candidate c with d(a, c) < d(a, b) gives an improving exchange.
+// Checks the same neighborhood TwoOpt searches: candidates c of a with d(a, c) < d(a, b), where
+// b is a tour neighbor of a.
 bool isTwoOptLocalOptimum(const Tour& tour, const EuclideanMetric& metric,
                           const NeighborLists& neighbors) {
   const std::size_t n = tour.size();
@@ -54,7 +54,7 @@ bool isTwoOptLocalOptimum(const Tour& tour, const EuclideanMetric& metric,
   return true;
 }
 
-/// Runs `improver` until it reports no change; returns the number of runs that changed the tour.
+// Returns the number of runs that changed the tour.
 int runToConvergence(const TourImprover& improver, Tour& tour, const ImproveContext& context) {
   constexpr int kMaxRuns = 50;
   int changingRuns = 0;
@@ -66,7 +66,7 @@ int runToConvergence(const TourImprover& improver, Tour& tour, const ImproveCont
 
 class ImproverTest : public ::testing::TestWithParam<std::uint64_t> {};
 
-TEST_P(ImproverTest, TwoOptNeverIncreasesCostAndKeepsTourValid) {
+TEST_P(ImproverTest, TwoOptShortensRandomTourAndKeepsItValid) {
   const Instance instance = generateUniformInstance(300, 100000, GetParam());
   const EuclideanMetric metric(instance.points());
   const NeighborLists neighbors(instance.points(), 10);
@@ -108,7 +108,7 @@ TEST_P(ImproverTest, OrOptImprovesRandomTour) {
 }
 
 TEST_P(ImproverTest, RepeatedRunsConvergeToLocalOptimum) {
-  // Don't-look bits make one run approximate; rerunning with every vertex queued converges.
+  // Don't-look bits make a single run approximate. Rerunning with every vertex queued converges.
   const Instance instance = generateUniformInstance(250, 100000, GetParam());
   const EuclideanMetric metric(instance.points());
   const NeighborLists neighbors(instance.points(), 10);
@@ -132,7 +132,7 @@ TEST(TwoOpt, UncrossesASquare) {
   const std::vector<Point> points{{0, 0}, {10, 10}, {10, 0}, {0, 10}};
   const EuclideanMetric metric(points);
   const NeighborLists neighbors(points, 3);
-  Tour tour = Tour::fromOrder({0, 1, 2, 3}, metric);  // Crossing diagonals.
+  Tour tour = Tour::fromOrder({0, 1, 2, 3}, metric);  // crossing diagonals
   EXPECT_TRUE(TwoOpt().improve(tour, {points, neighbors}));
   EXPECT_DOUBLE_EQ(tour.cost(), 40.0);
 }

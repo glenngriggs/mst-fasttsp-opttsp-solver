@@ -23,8 +23,7 @@ include(cmake/CompilerWarnings.cmake)
 add_subdirectory(src)
 add_subdirectory(apps)
 
-# `cmake --install` provides the zoo binary plus the library for find_package(tsp):
-# target tsp::tsp with its public headers under include/tsp.
+# Installs zoo and exports tsp::tsp for find_package(tsp).
 install(TARGETS zoo RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(TARGETS tsp EXPORT tspTargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY include/tsp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})

@@ -2,7 +2,6 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -63,8 +62,8 @@ INSTANTIATE_TEST_SUITE_P(SizesAndSeeds, ConstructorOnRandomInstance,
                                             ::testing::Values(1, 2, 3)));
 
 TEST(CheapestInsertion, InsertsInIndexOrderAtCheapestPosition) {
-  // Square corners: 0 (0,0), 1 (10,0), 2 (10,10), 3 (0,10). Vertex 2 ties on both edges of the
-  // 0-1 cycle and takes the first (0 2 1); vertex 3 is cheapest between 0 and 2.
+  // Vertex 2 ties on both edges of the 0-1 cycle and takes the first (0 2 1). Vertex 3 is then
+  // cheapest between 0 and 2.
   const std::vector<Point> points{{0, 0}, {10, 0}, {10, 10}, {0, 10}};
   const Tour tour = cheapestInsertionTour(EuclideanMetric(points));
   EXPECT_EQ(tour.order(), (std::vector<std::size_t>{0, 3, 2, 1}));
@@ -72,7 +71,7 @@ TEST(CheapestInsertion, InsertsInIndexOrderAtCheapestPosition) {
 }
 
 TEST(CheapestInsertion, BreaksTiesTowardTheFirstEdge) {
-  // Vertex 2 is equidistant from both edges of the 0-1 cycle; it goes after vertex 0.
+  // Vertex 2 is equidistant from both edges of the 0-1 cycle.
   const std::vector<Point> points{{0, 0}, {4, 0}, {2, 3}};
   EXPECT_EQ(cheapestInsertionTour(EuclideanMetric(points)).order(),
             (std::vector<std::size_t>{0, 2, 1}));
@@ -84,12 +83,13 @@ TEST(NearestNeighbor, FollowsClosestUnvisitedVertex) {
             (std::vector<std::size_t>{0, 2, 3, 1}));
 }
 
-TEST(FarthestInsertion, StartsWithFarthestVertex) {
-  const std::vector<Point> points{{0, 0}, {1, 1}, {9, 0}, {2, 1}, {30, 0}};
-  const Tour tour = farthestInsertionTour(EuclideanMetric(points));
-  ASSERT_TRUE(tour.isValid(points.size()));
-  // The far vertex 4 must be adjacent to 0 or reached via the outline, never omitted.
-  EXPECT_NE(std::find(tour.order().begin(), tour.order().end(), 4U), tour.order().end());
+TEST(FarthestInsertion, BeatsIndexOrderWhenFarVertexComesLast) {
+  // Vertex 4 is farthest from 0, so it goes in first and the rest fill in around it.
+  const std::vector<Point> points{{0, 0}, {4, 3}, {6, 3}, {4, 6}, {8, 0}};
+  const EuclideanMetric metric(points);
+  const Tour tour = farthestInsertionTour(metric);
+  EXPECT_EQ(tour.order(), (std::vector<std::size_t>{0, 1, 3, 2, 4}));
+  EXPECT_LT(tour.cost(), cheapestInsertionTour(metric).cost());
 }
 
 TEST(FarthestInsertion, RecoversHullOrderOnConvexPoints) {

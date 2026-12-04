@@ -8,17 +8,12 @@
 
 namespace tsp {
 
-/// Precomputed symmetric weights in one contiguous row-major buffer.
-///
-/// Worth it when the same pair is looked up many times (branch and bound, Held-Karp): a lookup is
-/// a single multiply-add and load instead of a sqrt, and a row is one cache-friendly span. A flat
-/// buffer avoids the per-row allocations and pointer chase of vector<vector<double>>.
-/// Memory is n^2 doubles, so it is not used for the large-instance heuristics.
+// Flat row-major n x n buffer. Only worth its n^2 memory when pairs are read many times, as in
+// the exact solvers.
 class DistanceMatrix {
  public:
   DistanceMatrix() = default;
 
-  /// Evaluates the upper triangle of `metric` once and mirrors it.
   template <Metric M>
   [[nodiscard]] static DistanceMatrix build(const M& metric) {
     DistanceMatrix matrix(metric.size());

@@ -10,10 +10,6 @@
 
 namespace tsp {
 
-// Pruning compares the bound with the incumbent exactly (bound >= incumbent). Rounding in either
-// value can only decide a node whose true bound is within rounding error of the incumbent, so it
-// changes the optimum found by at most that much, far below the two-decimal output.
-
 Tour BranchAndBound::solve(const Tour& initial, const Deadline& deadline) {
   const std::size_t n = distances_.size();
   initial.validate(n);
@@ -53,6 +49,7 @@ void BranchAndBound::search(std::size_t depth, double prefixCost) {
   if (outOfTime()) {
     return;
   }
+  // An exact >= is fine: rounding only flips nodes within rounding error of the incumbent.
   if (lowerBound(depth, prefixCost) >= bestCost_) {
     ++stats_.nodesPruned;
     return;
@@ -62,7 +59,7 @@ void BranchAndBound::search(std::size_t depth, double prefixCost) {
   const std::size_t first = candidateOffset(depth);
   const std::size_t count = n - depth;
   if (candidates_.size() < first + count) {
-    candidates_.resize(first + count);  // First visit to this depth.
+    candidates_.resize(first + count);
   }
   const std::span<Candidate> children(candidates_.data() + first, count);
   const std::span<const double> fromPrefixEnd = distances_.row(path_[depth - 1]);
@@ -73,10 +70,10 @@ void BranchAndBound::search(std::size_t depth, double prefixCost) {
             [](const Candidate& lhs, const Candidate& rhs) { return lhs.distance < rhs.distance; });
 
   for (std::size_t rank = 0; rank < count; ++rank) {
-    // A copy, not a reference: deeper calls may grow candidates_ and move its storage.
+    // A copy, since deeper calls may grow candidates_ and move its storage.
     const Candidate child = candidates_[first + rank];
     if (prefixCost + child.distance >= bestCost_) {
-      stats_.nodesPruned += count - rank;  // The rest are no shorter.
+      stats_.nodesPruned += count - rank;  // the rest are no shorter
       break;
     }
     std::swap(path_[depth], path_[child.index]);
@@ -99,13 +96,14 @@ double BranchAndBound::lowerBound(std::size_t depth, double prefixCost) {
   return prefixCost + toStart + toEnd + spanningWeight;
 }
 
+// One clock read per node is negligible next to the O((n - depth)^2) MST bound.
 bool BranchAndBound::outOfTime() {
   timedOut_ = timedOut_ || deadline_.expired();
   return timedOut_;
 }
 
 std::size_t BranchAndBound::candidateOffset(std::size_t depth) const noexcept {
-  // Blocks for depths 1 .. depth - 1 come first: (n - 1) + (n - 2) + ... + (n - (depth - 1)).
+  // (n - 1) + (n - 2) + ... + (n - (depth - 1))
   const std::size_t n = path_.size();
   const std::size_t before = depth - 1;
   return before * n - before * (before + 1) / 2;

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstddef>
-#include <cstdint>
 #include <map>
 #include <utility>
 
@@ -12,8 +11,7 @@
 
 namespace tsp::bench {
 
-/// Uniform instance in [-10^6, 10^6]^2 plus its MST weight (a lower bound on any tour), built
-/// once per size and shared by every benchmark.
+// Cached per size. The MST weight is a lower bound on any tour, used to report tour quality.
 struct BenchInstance {
   Instance instance;
   double mstWeight = 0.0;

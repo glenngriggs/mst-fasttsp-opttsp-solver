@@ -8,7 +8,6 @@
 #include <stdexcept>
 #include <tuple>
 #include <type_traits>
-#include <vector>
 
 #include "test_helpers.hpp"
 #include "tsp/constructors.hpp"
@@ -98,8 +97,8 @@ TEST(BranchAndBound, ExpiredDeadlineReturnsSeedUnproven) {
 }
 
 TEST(BranchAndBound, StopsWithinOneNodeOfTheDeadline) {
-  // 300 vertices: each node costs a 300-vertex Prim, so the search cannot finish in 20 ms, and
-  // one node takes well under a millisecond. Allow a wide margin for loaded machines.
+  // Each node runs a 300-vertex Prim: the search cannot finish in 20 ms, but one node takes well
+  // under a millisecond. The 2 s bound leaves room for loaded machines.
   const Instance instance = generateUniformInstance(300, 100000, 4);
   const DistanceMatrix distances = DistanceMatrix::build(EuclideanMetric(instance.points()));
   BranchAndBound search(distances);

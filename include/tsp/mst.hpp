@@ -13,7 +13,7 @@
 
 namespace tsp {
 
-/// An undirected weighted edge, normalized so that u < v.
+// Normalized so that u < v.
 struct Edge {
   std::size_t u = 0;
   std::size_t v = 0;
@@ -25,27 +25,17 @@ struct MstResult {
   std::vector<Edge> edges;
 };
 
-/// Thrown when no spanning tree exists because some vertices are unreachable.
 class DisconnectedGraphError : public std::runtime_error {
  public:
   DisconnectedGraphError() : std::runtime_error("graph is disconnected") {}
 };
 
-/// Dense Prim's algorithm: O(n^2) time, O(n) memory, edge weights evaluated on the fly.
-///
-/// On a complete graph E = n^2/2, so a heap-based Prim (O(E log V)) or Kruskal (sort E edges)
-/// is asymptotically slower and needs O(n^2) memory for the edge list. Each iteration here is a
-/// single fused pass that relaxes every frontier vertex against the newest tree vertex and picks
-/// the next closest one. The frontier is stored as parallel arrays that are compacted with
-/// swap-and-pop, so the hot loop streams over contiguous memory and shrinks every iteration.
-///
-/// Ties are broken toward the lowest vertex id, so the tree is independent of frontier order.
-/// The object owns its scratch buffers; reusing one instance (as branch and bound does for every
-/// node) performs no allocation after warm-up.
+// Dense O(n^2) Prim, which beats a heap or Kruskal on a complete graph. Each step relaxes and
+// selects in one pass over a compacted frontier. Ties go to the lowest vertex id. Keeps its
+// buffers between calls so branch and bound can reuse one instance per search.
 class PrimMst {
  public:
-  /// Full tree. Edge i connects vertex i + 1 to its parent; weight is summed in vertex order.
-  /// Throws DisconnectedGraphError if some vertex is only reachable through infinite edges.
+  // Edge i connects vertex i + 1 to its parent.
   template <Metric M>
   [[nodiscard]] MstResult compute(const M& metric) {
     const double total = run<M, /*kRecordParents=*/true>(metric);
@@ -60,7 +50,6 @@ class PrimMst {
     return result;
   }
 
-  /// Tree weight only; skips edge bookkeeping. Used as the branch-and-bound lower bound.
   template <Metric M>
   [[nodiscard]] double weight(const M& metric) {
     return run<M, /*kRecordParents=*/false>(metric);
@@ -70,11 +59,10 @@ class PrimMst {
   template <Metric M, bool kRecordParents>
   double run(const M& metric);
 
-  // Frontier (vertices not yet in the tree), stored as parallel arrays indexed by slot.
+  // Vertices not yet in the tree, indexed by slot.
   std::vector<std::size_t> frontierVertex_;
   std::vector<double> frontierKey_;
   std::vector<std::size_t> frontierParent_;
-  // Final attachment weight and parent of each vertex, indexed by vertex id.
   std::vector<double> finalKey_;
   std::vector<std::size_t> parent_;
 };
@@ -97,7 +85,7 @@ double PrimMst::run(const M& metric) {
     frontierParent_.assign(n - 1, 0);
   }
 
-  std::size_t newest = 0;  // Vertex 0 seeds the tree.
+  std::size_t newest = 0;
   while (!frontierVertex_.empty()) {
     std::size_t bestSlot = 0;
     double bestKey = kInfinity;
@@ -134,18 +122,14 @@ double PrimMst::run(const M& metric) {
     frontierKey_[bestSlot] = frontierKey_.back();
     frontierKey_.pop_back();
   }
-  // Summed in vertex order (not insertion order) so the printed weight is reproducible
-  // regardless of how ties in the frontier were resolved.
+  // Summed in vertex order, not insertion order, so the weight does not depend on tie order.
   return std::accumulate(finalKey_.begin(), finalKey_.end(), 0.0);
 }
 
-/// Kruskal's algorithm over the explicit list of finite edges: O(n^2 log n) time and O(n^2)
-/// memory on a complete graph. Kept as an independent implementation to cross-validate Prim and
-/// to quantify why Prim is the better fit for dense geometric graphs.
+// O(n^2 log n) time and O(n^2) memory on a complete graph. Kept to cross-check Prim.
 class KruskalMst {
  public:
-  /// Edges are returned in the order they were accepted (non-decreasing weight).
-  /// Throws DisconnectedGraphError if the finite edges do not span every vertex.
+  // Edges come back in order of acceptance (non-decreasing weight).
   template <Metric M>
   [[nodiscard]] MstResult compute(const M& metric) const;
 };
@@ -157,7 +141,7 @@ MstResult KruskalMst::compute(const M& metric) const {
     throw std::length_error("KruskalMst supports at most 2^32 - 1 vertices");
   }
 
-  // 16-byte records (two 32-bit ids and the weight) keep the n^2/2 edge array compact.
+  // 32-bit ids keep each of the n^2/2 records at 16 bytes.
   struct CandidateEdge {
     double weight;
     std::uint32_t u;

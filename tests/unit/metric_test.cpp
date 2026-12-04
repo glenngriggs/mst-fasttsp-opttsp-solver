@@ -42,10 +42,10 @@ TEST(SubsetMetric, RenumbersVertices) {
 TEST(MetricConcept, AcceptsCallablesWithSizeAndRejectsOthers) {
   struct Constant {
     [[nodiscard]] std::size_t size() const { return 3; }
-    [[nodiscard]] double operator()(std::size_t, std::size_t) const { return 1.0; }
+    [[nodiscard]] double operator()(std::size_t /*i*/, std::size_t /*j*/) const { return 1.0; }
   };
   struct NoSize {
-    [[nodiscard]] double operator()(std::size_t, std::size_t) const { return 1.0; }
+    [[nodiscard]] double operator()(std::size_t /*i*/, std::size_t /*j*/) const { return 1.0; }
   };
   static_assert(Metric<Constant>);
   static_assert(!Metric<NoSize>);

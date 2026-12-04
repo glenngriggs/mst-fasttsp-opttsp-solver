@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -10,7 +9,6 @@
 namespace tsp {
 namespace {
 
-/// Tour as an array of vertices plus the inverse index (vertex -> position).
 class ArrayTour {
  public:
   explicit ArrayTour(const std::vector<std::size_t>& order)
@@ -29,9 +27,7 @@ class ArrayTour {
     return order_[i == 0 ? order_.size() - 1 : i - 1];
   }
 
-  /// Reverses the path that runs forward from `first` to `last`. Reversing the complementary
-  /// path yields the same cycle (traversed in the opposite direction), so the shorter of the two
-  /// is reversed: at most n/2 swaps.
+  // Reversing the complementary path gives the same cycle, so the shorter side is reversed.
   void reversePath(std::size_t first, std::size_t last) noexcept {
     const std::size_t n = order_.size();
     std::size_t i = position_[first];
@@ -66,7 +62,6 @@ class TwoOptSearch {
     }
   }
 
-  /// Runs to a local optimum (or the deadline). Returns true if any move was applied.
   bool run() {
     bool improved = false;
     std::size_t steps = 0;
@@ -82,8 +77,8 @@ class TwoOptSearch {
   [[nodiscard]] std::vector<std::size_t> release() && { return std::move(tour_).release(); }
 
  private:
-  /// Tries both tour edges at `a`: (a, next a) paired with (c, next c), and (prev a, a) paired
-  /// with (prev c, c), for each near neighbour c. Applies the first improving move found.
+  // Pairs (a, next a) with (c, next c) and (prev a, a) with (prev c, c) for each neighbor c.
+  // Applies the first improving move.
   bool tryMovesAround(std::size_t a) {
     for (const bool forward : {true, false}) {
       const std::size_t b = forward ? tour_.next(a) : tour_.prev(a);
@@ -91,11 +86,11 @@ class TwoOptSearch {
       for (const std::size_t c : context_.neighbors.of(a)) {
         const double joined = distance_(a, c);
         if (joined >= removedAtA) {
-          break;  // Neighbours are sorted, so no later c can produce a gain either.
+          break;  // neighbors are sorted, so no later c can gain either
         }
         const std::size_t d = forward ? tour_.next(c) : tour_.prev(c);
         if (c == b || d == a) {
-          continue;  // The two edges share a vertex; the move would be degenerate.
+          continue;  // the edges share a vertex
         }
         const double removed = removedAtA + distance_(c, d);
         const double added = joined + distance_(b, d);
@@ -126,7 +121,7 @@ class TwoOptSearch {
 
 bool TwoOpt::improve(Tour& tour, const ImproveContext& context) const {
   if (tour.size() < 4) {
-    return false;  // Every tour on three or fewer vertices is the same cycle.
+    return false;  // every tour on three or fewer vertices is the same cycle
   }
   TwoOptSearch search(tour, context);
   if (!search.run()) {

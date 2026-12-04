@@ -10,11 +10,8 @@
 
 namespace tsp {
 
-/// A symmetric, non-negative edge-weight function over vertices [0, size()).
-///
-/// Algorithms are templates over this concept rather than virtual interfaces: the weight lookup
-/// sits in the innermost loop of every algorithm, and a template lets the compiler inline it.
-/// Forbidden edges are reported as +infinity.
+// Symmetric non-negative weights over [0, size()), with forbidden edges as +infinity. A concept
+// rather than a virtual interface so the lookup in every inner loop can be inlined.
 template <typename M>
 concept Metric = requires(const M& metric, std::size_t i, std::size_t j) {
   { metric.size() } -> std::convertible_to<std::size_t>;
@@ -23,8 +20,6 @@ concept Metric = requires(const M& metric, std::size_t i, std::size_t j) {
 
 inline constexpr double kInfinity = std::numeric_limits<double>::infinity();
 
-/// Straight-line distance computed on demand: O(1) memory, one sqrt per lookup.
-/// Non-owning view; the points must outlive the metric.
 class EuclideanMetric {
  public:
   explicit EuclideanMetric(std::span<const Point> points) noexcept : points_(points) {}
@@ -38,8 +33,6 @@ class EuclideanMetric {
   std::span<const Point> points_;
 };
 
-/// Euclidean distance where edges between the wild and safe zones are forbidden (+infinity).
-/// Zones are classified once at construction. The points must outlive the metric.
 class ZoneRestrictedMetric {
  public:
   explicit ZoneRestrictedMetric(std::span<const Point> points) : points_(points) {
@@ -60,8 +53,7 @@ class ZoneRestrictedMetric {
   std::vector<Zone> zones_;
 };
 
-/// Restricts a metric to a subset of its vertices, renumbered 0..ids.size()-1. Lets the same MST
-/// code compute a bound over just the unvisited vertices of a partial tour. Non-owning.
+// View of `base` restricted to `ids`, renumbered from 0.
 template <Metric Base>
 class SubsetMetric {
  public:

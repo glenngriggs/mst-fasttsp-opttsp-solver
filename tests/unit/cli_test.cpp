@@ -3,7 +3,6 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -91,7 +90,7 @@ TEST(ParseCommandLine, HelpWinsWhereverItAppears) {
 }
 
 TEST(ParseCommandLine, ErrorsAreProcessedInOrder) {
-  // Like getopt, an error before -h is reported; -h before an error wins.
+  // Like getopt: an error before -h is reported, but -h before an error wins.
   EXPECT_EQ(parseError({"-m", "BAD", "-h"}), "Error: Invalid mode");
   EXPECT_TRUE(std::holds_alternative<HelpRequest>(parse({"-h", "-m", "BAD"})));
 }
@@ -159,7 +158,7 @@ TEST(ParseCommandLine, InvalidTimeLimits) {
   }
 }
 
-TEST(ResolveMstAlgorithm, DefaultsToPrim) {
+TEST(ResolveMstAlgorithm, ResolvesByNameWithPrimAsDefault) {
   EXPECT_EQ(resolveMstAlgorithm(std::nullopt).name, "prim");
   EXPECT_EQ(&resolveMstAlgorithm(std::nullopt), &mstAlgorithms().front());
   EXPECT_EQ(resolveMstAlgorithm("prim").name, "prim");
@@ -183,7 +182,6 @@ TEST(Usage, DocumentsModesOptionsAndAlgorithms) {
   }
 }
 
-/// Result of running the program in-process.
 struct RunResult {
   int exitCode;
   std::string out;
@@ -215,7 +213,7 @@ TEST(Run, KruskalReportsSameWeight) {
 }
 
 TEST(Run, TourModesOnSpecExample) {
-  for (const auto mode : {"FASTTSP", "OPTTSP"}) {
+  for (const auto* mode : {"FASTTSP", "OPTTSP"}) {
     const RunResult result = runZoo({"-m", mode}, kSpecInput);
     EXPECT_EQ(result.exitCode, 0);
     EXPECT_EQ(result.out.substr(0, 6), "31.64\n") << mode;
@@ -224,7 +222,7 @@ TEST(Run, TourModesOnSpecExample) {
 }
 
 TEST(Run, TinyInstancesInEveryMode) {
-  for (const auto mode : {"MST", "FASTTSP", "OPTTSP"}) {
+  for (const auto* mode : {"MST", "FASTTSP", "OPTTSP"}) {
     EXPECT_EQ(runZoo({"-m", mode}, "0\n").exitCode, 0) << mode;
     EXPECT_EQ(runZoo({"-m", mode}, "1\n5 5\n").exitCode, 0) << mode;
   }
@@ -307,7 +305,7 @@ TEST(Run, WritesSvgFile) {
 }
 
 TEST(Run, HugeTimeLimitMeansUnlimited) {
-  for (const auto mode : {"FASTTSP", "OPTTSP"}) {
+  for (const auto* mode : {"FASTTSP", "OPTTSP"}) {
     const RunResult result = runZoo({"-m", mode, "-t", "9223372036854775807"}, kSpecInput);
     EXPECT_EQ(result.exitCode, 0) << mode;
     EXPECT_EQ(result.out.substr(0, 6), "31.64\n") << mode;
@@ -343,7 +341,7 @@ TEST(Run, FailedRunLeavesExistingSvgUntouched) {
 }
 
 TEST(Run, ReportsSvgWriteFailure) {
-  // /dev/full accepts open() but fails every write; the error surfaces when the file is flushed.
+  // /dev/full accepts open() but fails every write, so the error surfaces when the file is flushed.
   if (!std::filesystem::exists("/dev/full")) {
     GTEST_SKIP() << "/dev/full is not available";
   }

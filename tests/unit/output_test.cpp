@@ -28,7 +28,7 @@ TEST(FormatCost, MatchesIostreamFixedFormatting) {
   }
 }
 
-TEST(FormatFixed, HonoursPrecision) {
+TEST(FormatFixed, HonorsPrecision) {
   EXPECT_EQ(formatFixed(1.23456, 3), "1.235");
   EXPECT_EQ(formatFixed(7.0, 0), "7");
 }
@@ -44,8 +44,8 @@ TEST(WriteMst, WeightThenEdges) {
 
 TEST(WriteTour, CostThenOrderWithTrailingSpace) {
   std::ostringstream out;
-  const std::vector<Point> spec{{6, 1}, {2, 3}, {-5, -4}, {-1, 6}, {0, -1}};
-  writeTour(out, Tour::fromOrder({0, 4, 2, 3, 1}, EuclideanMetric(spec)));
+  const std::vector<Point> points{{6, 1}, {2, 3}, {-5, -4}, {-1, 6}, {0, -1}};
+  writeTour(out, Tour::fromOrder({0, 4, 2, 3, 1}, EuclideanMetric(points)));
   EXPECT_EQ(out.str(), "31.64\n0 4 2 3 1 \n");
 }
 

@@ -14,7 +14,6 @@
 namespace tsp {
 namespace {
 
-/// Asserts that `mst` is a spanning tree of `metric` whose weight is the sum of its edges.
 template <Metric M>
 void expectSpanningTree(const MstResult& mst, const M& metric) {
   const std::size_t n = metric.size();
@@ -30,7 +29,7 @@ void expectSpanningTree(const MstResult& mst, const M& metric) {
   EXPECT_NEAR(total, mst.weight, 1e-9 * (1.0 + total));
 }
 
-/// Weight of the MST, or nullopt if the algorithm reports a disconnected graph.
+// nullopt if the algorithm reports a disconnected graph.
 template <typename Algorithm, Metric M>
 std::optional<MstResult> tryCompute(Algorithm algorithm, const M& metric) {
   try {
@@ -74,12 +73,6 @@ TEST(PrimMst, WildVertexMustRouteThroughBorder) {
   }
 }
 
-TEST(PrimMst, DisconnectedZonesThrow) {
-  const std::vector<Point> points{{1, 1}, {2, 2}, {-1, -1}};
-  EXPECT_THROW((void)PrimMst{}.compute(ZoneRestrictedMetric(points)), DisconnectedGraphError);
-  EXPECT_THROW((void)KruskalMst{}.compute(ZoneRestrictedMetric(points)), DisconnectedGraphError);
-}
-
 TEST(PrimMst, WeightOnlyMatchesFullComputation) {
   const Instance instance = generateUniformInstance(300, 10000, 11);
   const EuclideanMetric metric(instance.points());
@@ -98,16 +91,17 @@ TEST(PrimMst, ReusedObjectHandlesDifferentSizes) {
 }
 
 TEST(PrimMst, TiesBreakTowardLowerVertexIds) {
-  // A unit square: every tree of three unit edges is minimal; Prim must be deterministic.
+  // Every tree of three unit edges is minimal. Lower ids win each tie: 0-1, then 1-2, then 0-3.
   const std::vector<Point> points{{0, 0}, {1, 0}, {1, 1}, {0, 1}};
-  const MstResult first = PrimMst{}.compute(EuclideanMetric(points));
-  const MstResult second = PrimMst{}.compute(EuclideanMetric(points));
-  ASSERT_EQ(first.edges.size(), second.edges.size());
-  for (std::size_t i = 0; i < first.edges.size(); ++i) {
-    EXPECT_EQ(first.edges[i].u, second.edges[i].u);
-    EXPECT_EQ(first.edges[i].v, second.edges[i].v);
-  }
-  EXPECT_DOUBLE_EQ(first.weight, 3.0);
+  const MstResult mst = PrimMst{}.compute(EuclideanMetric(points));
+  ASSERT_EQ(mst.edges.size(), 3U);
+  EXPECT_EQ(mst.edges[0].u, 0U);
+  EXPECT_EQ(mst.edges[0].v, 1U);
+  EXPECT_EQ(mst.edges[1].u, 1U);
+  EXPECT_EQ(mst.edges[1].v, 2U);
+  EXPECT_EQ(mst.edges[2].u, 0U);
+  EXPECT_EQ(mst.edges[2].v, 3U);
+  EXPECT_DOUBLE_EQ(mst.weight, 3.0);
 }
 
 TEST(KruskalMst, ReturnsEdgesInNonDecreasingWeight) {
@@ -140,7 +134,7 @@ TEST_P(PrimVersusKruskal, AgreeWithZonesIncludingDisconnection) {
   const std::optional<MstResult> prim = tryCompute(PrimMst{}, metric);
   const std::optional<MstResult> kruskal = tryCompute(KruskalMst{}, metric);
   ASSERT_EQ(prim.has_value(), kruskal.has_value());
-  if (prim) {
+  if (prim && kruskal) {
     expectSpanningTree(*prim, metric);
     expectSpanningTree(*kruskal, metric);
     EXPECT_NEAR(prim->weight, kruskal->weight, 1e-9);
@@ -148,6 +142,12 @@ TEST_P(PrimVersusKruskal, AgreeWithZonesIncludingDisconnection) {
 }
 
 INSTANTIATE_TEST_SUITE_P(Seeds, PrimVersusKruskal, ::testing::Range<std::uint64_t>(1, 41));
+
+TEST(PrimVersusKruskal, BothThrowOnDisconnectedZones) {
+  const std::vector<Point> points{{1, 1}, {2, 2}, {-1, -1}};
+  EXPECT_THROW((void)PrimMst{}.compute(ZoneRestrictedMetric(points)), DisconnectedGraphError);
+  EXPECT_THROW((void)KruskalMst{}.compute(ZoneRestrictedMetric(points)), DisconnectedGraphError);
+}
 
 TEST(PrimVersusKruskal, ZoneSeedsCoverBothOutcomes) {
   int connected = 0;

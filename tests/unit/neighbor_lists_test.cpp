@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <numeric>
 #include <vector>
 
 #include "tsp/generator.hpp"
@@ -14,7 +13,7 @@
 namespace tsp {
 namespace {
 
-/// Reference k-nearest lists by full sort, with ties broken by vertex id.
+// Reference lists by full sort, ties broken by vertex id.
 std::vector<std::vector<std::uint32_t>> bruteForce(std::span<const Point> points, std::size_t k) {
   std::vector<std::vector<std::uint32_t>> lists(points.size());
   for (std::size_t v = 0; v < points.size(); ++v) {
@@ -68,7 +67,7 @@ TEST(NeighborLists, MatchesBruteForceOnUniformPoints) {
 }
 
 TEST(NeighborLists, MatchesBruteForceWithManyDuplicates) {
-  const Instance instance = generateUniformInstance(400, 3, 21);  // Only 49 distinct locations.
+  const Instance instance = generateUniformInstance(400, 3, 21);  // only 49 distinct locations
   expectMatchesBruteForce(instance.points(), 8);
 }
 

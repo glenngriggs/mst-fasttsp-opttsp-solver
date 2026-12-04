@@ -13,7 +13,7 @@
 namespace tsp::bench {
 namespace {
 
-/// The layout DistanceMatrix replaces: one heap allocation per row.
+// One heap allocation per row, for comparison with the flat DistanceMatrix.
 class NestedMatrix {
  public:
   explicit NestedMatrix(const EuclideanMetric& metric)
@@ -43,7 +43,7 @@ std::vector<std::pair<std::size_t, std::size_t>> randomPairs(std::size_t n, std:
   return pairs;
 }
 
-/// Sums every entry row by row: the access pattern of building bounds and candidate lists.
+// Row-by-row sweep, the access pattern of building bounds and candidate lists.
 template <typename Matrix>
 void sweep(benchmark::State& state, const Matrix& matrix) {
   const std::size_t n = matrix.size();
@@ -59,7 +59,7 @@ void sweep(benchmark::State& state, const Matrix& matrix) {
   state.SetItemsProcessed(state.iterations() * static_cast<std::int64_t>(n * n));
 }
 
-/// Scattered lookups: the access pattern of branch and bound over a permuted path.
+// Random lookups, the access pattern of branch and bound over a permuted path.
 template <typename Matrix>
 void scattered(benchmark::State& state, const Matrix& matrix) {
   const auto pairs = randomPairs(matrix.size(), 1 << 20);
@@ -81,22 +81,27 @@ void BM_SweepFlat(benchmark::State& state) {
   const Instance instance = matrixInstance(state);
   sweep(state, DistanceMatrix::build(EuclideanMetric(instance.points())));
 }
+
 void BM_SweepNested(benchmark::State& state) {
   const Instance instance = matrixInstance(state);
   sweep(state, NestedMatrix(EuclideanMetric(instance.points())));
 }
+
 void BM_SweepOnTheFly(benchmark::State& state) {
   const Instance instance = matrixInstance(state);
   sweep(state, EuclideanMetric(instance.points()));
 }
+
 void BM_ScatteredFlat(benchmark::State& state) {
   const Instance instance = matrixInstance(state);
   scattered(state, DistanceMatrix::build(EuclideanMetric(instance.points())));
 }
+
 void BM_ScatteredNested(benchmark::State& state) {
   const Instance instance = matrixInstance(state);
   scattered(state, NestedMatrix(EuclideanMetric(instance.points())));
 }
+
 void BM_ScatteredOnTheFly(benchmark::State& state) {
   const Instance instance = matrixInstance(state);
   scattered(state, EuclideanMetric(instance.points()));
